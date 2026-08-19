@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<title>Item Management System</title>
+
+</head>
+<body>
+
+<h1>Item Management System</h1>
+
+<p>Item Name: <input type="text" id="itemName"></p>
+
+<p>Quantity: <input type="number" id="quantity"></p>
+
+<p>Price: <input type="number" id="price"></p>
+
+<p>
+  <button id="primaryBtn" onclick="handlePrimary()">Add Item</button>
+  <button id="cancelBtn" onclick="handleCancel()" style="display:none;">Cancel Update</button>
+</p>
+
+<p id="message"></p>
+
+<hr>
+
+<h2>Item Records</h2>
+
+<table border="1" cellpadding="8">
+  <tbody id="tableBody">
+    <tr>
+      <th>CTR</th>
+      <th>Item Name</th>
+      <th>Quantity</th>
+      <th>Price</th>
+      <th>Total Price</th>
+      <th>Actions</th>
+    </tr>
+  </tbody>
+</table>
+
+<script>
+  let items = [];
+  let nextId = 10001;
+  let editingId = null;
+
+  const nameInput = document.getElementById('itemName');
+  const qtyInput = document.getElementById('quantity');
+  const priceInput = document.getElementById('price');
+  const messageEl = document.getElementById('message');
+  const primaryBtn = document.getElementById('primaryBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const tableBody = document.getElementById('tableBody');
+
+  const HEADER_ROW = `
+    <tr>
+      <th>CTR</th>
+      <th>Item Name</th>
+      <th>Quantity</th>
+      <th>Price</th>
+      <th>Total Price</th>
+      <th>Actions</th>
+    </tr>
+  `;
+
+  function setMessage(text) {
+    messageEl.textContent = text;
+  }
+
+  function clearForm() {
+    nameInput.value = '';
+    qtyInput.value = '';
+    priceInput.value = '';
+  }
+
+  function validate(name, qty, price) {
+    if (!name || name.trim() === '') {
+      return 'Please enter the item name.';
+    }
+    if (!qty || isNaN(qty) || Number(qty) <= 0) {
+      return 'Quantity must be greater than zero.';
+    }
+    if (!price || isNaN(price) || Number(price) <= 0) {
+      return 'Price must be greater than zero.';
+    }
+    return null;
+  }
+
+  function handlePrimary() {
+    const name = nameInput.value;
+    const qty = qtyInput.value;
+    const price = priceInput.value;
+
+    const error = validate(name, qty, price);
+    if (error) {
+      setMessage(error);
+      return;
+    }
+
+    if (editingId === null) {
+      const record = {
+        id: nextId,
+        name: name.trim(),
+        qty: Number(qty),
+        price: Number(price)
+      };
+      items.push(record);
+      setMessage(`Record ${nextId} was added successfully.`);
+      nextId++;
+    } else {
+      const record = items.find(it => it.id === editingId);
+      record.name = name.trim();
+      record.qty = Number(qty);
+      record.price = Number(price);
+      setMessage(`Record ${editingId} was updated successfully.`);
+      exitEditMode();
+    }
+
+    clearForm();
+    render();
+  }
+
+  function handleUpdateClick(id) {
+    const record = items.find(it => it.id === id);
+    if (!record) return;
+    nameInput.value = record.name;
+    qtyInput.value = record.qty;
+    priceInput.value = record.price;
+    editingId = id;
+    primaryBtn.textContent = 'Save Update';
+    cancelBtn.style.display = 'inline';
+    setMessage(`You are updating record ${id}.`);
+  }
+
+  function handleCancel() {
+    exitEditMode();
+    clearForm();
+    setMessage('Update cancelled.');
+  }
+
+  function exitEditMode() {
+    editingId = null;
+    primaryBtn.textContent = 'Add Item';
+    cancelBtn.style.display = 'none';
+  }
+
+  function handleDelete(id) {
+    items = items.filter(it => it.id !== id);
+    if (editingId === id) {
+      exitEditMode();
+      clearForm();
+    }
+    setMessage(`Record ${id} was deleted successfully.`);
+    render();
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function render() {
+    let rowsHtml = HEADER_ROW;
+
+    if (items.length === 0) {
+      rowsHtml += `<tr><td colspan="6">No item records available.</td></tr>`;
+    } else {
+      items.forEach(item => {
+        const total = item.qty * item.price;
+        rowsHtml += `
+          <tr>
+            <td>${item.id}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td>${item.qty}</td>
+            <td>${item.price}</td>
+            <td>${total}</td>
+            <td class="actions-cell">
+              <button onclick="handleUpdateClick(${item.id})">Update</button>
+              <button onclick="handleDelete(${item.id})">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    const grandTotal = items.reduce((sum, it) => sum + it.qty * it.price, 0);
+    rowsHtml += `
+      <tr>
+        <th colspan="4">Grand Total</th>
+        <th>${grandTotal}</th>
+        <th></th>
+      </tr>
+    `;
+
+    tableBody.innerHTML = rowsHtml;
+  }
+
+  render();
+</script>
+
+</body>
+</html>
